@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏡 House Price & Rent Predictor</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: #f5f8fc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .card {
+      width: 95%;
+      max-width: 750px;
+      background: #fff;
+      padding: 28px;
+      border-radius: 18px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 13px;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #0b84ff;
+      box-shadow: 0 0 5px rgba(11, 132, 255, 0.3);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      background: #007bff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #005fcc;
+    }
+
+    .result {
+      margin-top: 16px;
+      text-align: center;
+      padding: 12px;
+      background: #eef5ff;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .error {
+      color: #b00020;
+      background: #ffecec;
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      margin-top: 14px;
+      font-size: 14px;
+    }
+
+    .small {
+      text-align: center;
+      margin-top: 10px;
+      color: #666;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🏡 House Price & Rent Predictor</h1>
+
+    <div class="grid">
+      <div>
+        <label>Overall Quality (1–10)</label>
+        <input id="OverallQual" type="number" placeholder="Enter overall quality (1–10)" />
+      </div>
+      <div>
+        <label>Living Area (sq ft)</label>
+        <input id="GrLivArea" type="number" placeholder="Enter total living area (sq ft)" />
+      </div>
+      <div>
+        <label>Garage Capacity (cars)</label>
+        <input id="GarageCars" type="number" placeholder="Enter number of garage spaces" />
+      </div>
+      <div>
+        <label>Basement Area (sq ft)</label>
+        <input id="TotalBsmtSF" type="number" placeholder="Enter basement area (sq ft)" />
+      </div>
+      <div>
+        <label>Year Built</label>
+        <input id="YearBuilt" type="number" placeholder="Enter construction year" />
+      </div>
+      <div>
+        <label>Lot Area (sq ft)</label>
+        <input id="LotArea" type="number" placeholder="Enter total lot area (sq ft)" />
+      </div>
+      <div>
+        <label>Kitchen Quality (1–5)</label>
+        <input id="KitchenQual" type="number" placeholder="Enter kitchen quality (1–5)" />
+      </div>
+      <div>
+        <label>Basement Bathrooms</label>
+        <input id="BsmtFullBath" type="number" placeholder="Enter basement full baths" />
+      </div>
+      <div>
+        <label>Exterior Quality (1–5)</label>
+        <input id="ExterQual" type="number" placeholder="Enter exterior quality (1–5)" />
+      </div>
+      <div>
+        <label>Garage Area (sq ft)</label>
+        <input id="GarageArea" type="number" placeholder="Enter garage area (sq ft)" />
+      </div>
+    </div>
+
+    <button id="predictBtn">Predict Price & Rent</button>
+
+    <div id="result" class="result">💡 Enter house details and click Predict</div>
+    <div id="error" class="error" style="display:none;"></div>
+    <!-- Listing Section (initially hidden) -->
+<div id="listing-section" style="display:none; margin-top: 30px;">
+  <h2 style="text-align:center;">📝 List Your House for Sale</h2>
+
+  <form id="listingForm" style="margin-top:15px;">
+    <label>Title:</label>
+    <input id="listing-title" type="text" placeholder="e.g. Beautiful 3BHK in quiet neighborhood" required>
+
+    <label>Description:</label>
+    <textarea id="listing-description" rows="4" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;"></textarea>
+
+    <label>Predicted Price (₹):</label>
+    <input id="listing-price" type="number" required>
+
+    <label>City:</label>
+    <input id="listing-city" type="text" placeholder="Enter your city" required>
+
+    <button type="submit" style="margin-top:15px;background:#28a745;color:white;padding:10px;border:none;border-radius:8px;cursor:pointer;">
+      📤 Add Listing
+    </button>
+  </form>
+
+  <div id="listing-status" style="margin-top:10px;text-align:center;"></div>
+</div>
+
+   
+  </div>
+
+  <script>
+    const apiUrl = "http://127.0.0.1:8001/predict";
+  
+    // Handle Predict button click
+    document.getElementById("predictBtn").addEventListener("click", async () => {
+      const ids = [
+        "OverallQual", "GrLivArea", "GarageCars", "TotalBsmtSF", "YearBuilt",
+        "LotArea", "KitchenQual", "BsmtFullBath", "ExterQual", "GarageArea"
+      ];
+  
+      const data = {};
+      const errorBox = document.getElementById("error");
+      const resultBox = document.getElementById("result");
+      errorBox.style.display = "none";
+  
+      // Validate inputs
+      for (const id of ids) {
+        const val = document.getElementById(id).value;
+        if (!val) {
+          errorBox.textContent = "⚠️ Please fill all fields before predicting.";
+          errorBox.style.display = "block";
+          return;
+        }
+        data[id] = Number(val);
+      }
+  
+      resultBox.textContent = "⏳ Predicting... please wait";
+  
+      try {
+        // 🔹 Fetch prediction from backend
+        const res = await fetch(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+  
+        const json = await res.json();
+  
+        if (!res.ok) throw new Error(json.detail || "Prediction failed");
+  
+        // ✅ Prediction success — extract data
+        const predictedPrice = json.predicted_price;
+        const estimatedRent = json.estimated_rent;
+  
+        // Generate automatic description
+        const autoDescription = `
+  🏠 This house has ${data.OverallQual}/10 overall quality, ${data.GrLivArea} sq ft living area,
+  built in ${data.YearBuilt}, with ${data.GarageCars} car garage and ${data.BsmtFullBath} basement bath(s).
+  Kitchen quality: ${data.KitchenQual}/5, exterior quality: ${data.ExterQual}/5.
+  Lot size: ${data.LotArea} sq ft, basement area: ${data.TotalBsmtSF} sq ft.
+  `;
+  
+        // Show prediction results
+        resultBox.innerHTML = `
+          🏠 Estimated Price: <strong>₹${Number(predictedPrice).toLocaleString()}</strong><br>
+          💰 Estimated Rent: <strong>₹${Number(estimatedRent).toLocaleString()}</strong>
+        `;
+  
+        // Show listing section
+        const listingSection = document.getElementById("listing-section");
+        listingSection.style.display = "block";
+  
+        // Prefill listing fields
+        document.getElementById("listing-price").value = predictedPrice;
+        document.getElementById("listing-description").value = autoDescription.trim();
+  
+      } catch (err) {
+        errorBox.textContent = "⚠️ " + err.message;
+        errorBox.style.display = "block";
+        console.error("Prediction error:", err);
+      }
+    });
+  
+    // 🔹 Handle Add Listing form submission
+    document.getElementById("listingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+  
+      const title = document.getElementById("listing-title").value;
+      const description = document.getElementById("listing-description").value;
+      const price = document.getElementById("listing-price").value;
+      const city = document.getElementById("listing-city").value;
+  
+      const statusBox = document.getElementById("listing-status");
+      statusBox.textContent = "⏳ Submitting your listing...";
+  
+      try {
+        const res = await fetch("http://127.0.0.1:8001/add_listing", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, description, price, city }),
+        });
+  
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || "Error adding listing");
+  
+        statusBox.textContent = "✅ Listing added successfully!";
+        statusBox.style.color = "green";
+        document.getElementById("listingForm").reset();
+      } catch (err) {
+        statusBox.textContent = "⚠️ " + err.message;
+        statusBox.style.color = "red";
+      }
+    });
+  </script>
+  
+  
+</body>
+</html>
